@@ -1,6 +1,9 @@
-# 🎬 Movie Ticket Management System
+<p align="center"><img src="docs/banner.svg" alt="Movie Ticket Management System" width="100%"></p>
+
+<p align="center">
 
 ![Java 17](https://img.shields.io/badge/Java-17-orange) ![JavaFX 17](https://img.shields.io/badge/JavaFX-17-blue) ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1) ![Maven](https://img.shields.io/badge/Build-Maven-C71A36)
+</p>
 
 A **JavaFX desktop application** for browsing movies, booking seats, paying, and generating a QR-code ticket, with a separate **admin panel** for managing movies, bookings, coupons/discounts, complaints, and revenue reports.
 

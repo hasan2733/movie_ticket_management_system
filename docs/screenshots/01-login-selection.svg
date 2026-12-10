@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141E30"/><stop offset="1" stop-color="#243B55"/></linearGradient></defs>
-<rect width="1280" height="800" fill="url(#g)"/>
+<rect width="1280" height="800" fill="url(#g)"/><circle cx="1150" cy="30" r="210" fill="#36d1dc" opacity=".13"/><circle cx="40" cy="790" r="200" fill="#dd2476" opacity=".13"/><rect x="28" y="28" width="1224" height="744" rx="28" fill="none" stroke="#6082aa" stroke-width="2"/><circle cx="66" cy="62" r="10" fill="#ff5f56"/><circle cx="100" cy="62" r="10" fill="#ffbd2e"/><circle cx="134" cy="62" r="10" fill="#27c93f"/>
 <text x="70" y="110" font-family="sans-serif" font-size="48" font-weight="bold" fill="#ffffff">Movie Ticket Management System</text>
-<rect x="70" y="140" width="250" height="8" rx="4" fill="#36d1dc"/><text x="70" y="250" font-family="sans-serif" font-size="30" fill="#ffffff">Customer</text><text x="70" y="302" font-family="sans-serif" font-size="30" fill="#ffffff">Admin</text>
+<rect x="70" y="140" width="250" height="8" rx="4" fill="#36d1dc"/><rect x="70" y="215" width="700" height="72" rx="18" fill="#263a54" stroke="#5a78a0"/><text x="110" y="262" font-family="sans-serif" font-size="30" font-weight="bold" fill="#ffffff">Customer</text><rect x="70" y="307" width="700" height="72" rx="18" fill="#263a54" stroke="#5a78a0"/><text x="110" y="354" font-family="sans-serif" font-size="30" font-weight="bold" fill="#ffffff">Admin</text>
 <text x="640" y="764" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#bdc3c7">UI preview illustration based on the actual FXML screens — not a live screenshot</text></svg>
