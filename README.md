@@ -13,6 +13,8 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 
 ## 📸 Screens
 
+> **AI-generated preview illustrations** - premium AI-generated illustrations based on the actual FXML screens and colours. These are AI-generated images, not real screenshots and not live screenshots. Run the app to see the live UI.
+
 > UI preview illustrations based on the actual FXML screens and colours — not live screenshots. Run the app (setup below) to see the real interface.
 
 | Login selection | Customer dashboard |
@@ -24,6 +26,10 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 | ![Payment preview](docs/screenshots/03-payment.svg) | ![Admin dashboard preview](docs/screenshots/04-admin-dashboard.svg) |
 
 ---
+
+## Download
+
+Download the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/MovieTicket`. MySQL is required (see Setup).
 
 ## ✨ Features
 
