@@ -58,6 +58,13 @@ public class ShowCouponController implements Initializable {
 
             discountList.clear();
             while (rs.next()) {
+                String expiry = rs.getString("expiry_date");
+                try {
+                    if (expiry != null && java.time.LocalDate.parse(expiry.trim())
+                            .isBefore(java.time.LocalDate.now())) {
+                        continue;
+                    }
+                } catch (java.time.format.DateTimeParseException ignored) {}
                 Discount discount = new Discount(
                         rs.getString("code"),
                         rs.getString("type"),

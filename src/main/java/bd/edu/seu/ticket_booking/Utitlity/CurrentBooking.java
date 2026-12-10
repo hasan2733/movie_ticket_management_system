@@ -10,6 +10,7 @@ public class CurrentBooking {
     private static String showTime;
     private static List<String> selectedSeats;
     private static double totalPrice;
+    private static double originalTotalPrice;
     private static int showtimeId;
     private static int bookingId;
     private static String transactionId;
@@ -34,6 +35,9 @@ public class CurrentBooking {
 
     public static double getTotalPrice() { return totalPrice; }
     public static void setTotalPrice(double price) { totalPrice = price; }
+
+    public static double getOriginalTotalPrice() { return originalTotalPrice; }
+    public static void setOriginalTotalPrice(double price) { originalTotalPrice = price; }
 
     public static int getShowtimeId() { return showtimeId; }
     public static void setShowtimeId(int id) { showtimeId = id; }

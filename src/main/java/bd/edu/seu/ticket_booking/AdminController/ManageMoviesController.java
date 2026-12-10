@@ -110,10 +110,12 @@ public class ManageMoviesController implements Initializable {
 
     @FXML
     void searchEvent(KeyEvent event) {
-     String text = searchField.getText().toLowerCase();
-     List<Movie> filtered = movies.stream().filter(m->m.getTitle().toLowerCase().startsWith(text) ||
-             m.getGenre().toLowerCase().startsWith(text) || String.valueOf(m.getRatings()).startsWith(text)
-     || String.valueOf(m.getDuration()).startsWith(text)).toList();
+     String text = searchField.getText().trim().toLowerCase();
+     List<Movie> filtered = movies.stream().filter(m->
+             (m.getTitle() != null && m.getTitle().toLowerCase().contains(text)) ||
+             (m.getGenre() != null && m.getGenre().toLowerCase().contains(text)) ||
+             String.valueOf(m.getRatings()).contains(text)
+             || String.valueOf(m.getDuration()).contains(text)).toList();
 
      movieTable.setItems(FXCollections.observableArrayList(filtered));
 
@@ -125,6 +127,15 @@ public class ManageMoviesController implements Initializable {
 
         if (selectedMovie == null) {
             showAlert("Error", "Please select a movie to delete.");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete movie \"" + selectedMovie.getTitle() + "\"? This cannot be undone.",
+                javafx.scene.control.ButtonType.YES, javafx.scene.control.ButtonType.NO);
+        confirm.setTitle("Confirm Delete");
+        if (confirm.showAndWait().orElse(javafx.scene.control.ButtonType.NO)
+                != javafx.scene.control.ButtonType.YES) {
             return;
         }
 

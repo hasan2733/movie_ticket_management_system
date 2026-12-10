@@ -69,8 +69,8 @@ public class BookingHistoryController implements Initializable {
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
         idCol.setCellValueFactory(c->new SimpleIntegerProperty(c.getValue().getBookingId()));
         movieCol.setCellValueFactory(c-> new SimpleStringProperty(c.getValue().getMovieTitle()));
-        dateCol.setCellValueFactory(c->new SimpleStringProperty(c.getValue().getBookingDate().format(dateFormatter)));
-        timeCol.setCellValueFactory(c->new SimpleStringProperty(c.getValue().getBookingDate().format(timeFormatter)));
+        dateCol.setCellValueFactory(c->new SimpleStringProperty(c.getValue().getShowDate()));
+        timeCol.setCellValueFactory(c->new SimpleStringProperty(c.getValue().getShowTime()));
         seatsCol.setCellValueFactory(c->new SimpleStringProperty(c.getValue().getSeats()));
         priceCol.setCellValueFactory(c->new SimpleDoubleProperty(c.getValue().getPrice()));
         statusCol.setCellValueFactory(c->new SimpleStringProperty(c.getValue().getStatus()));
@@ -98,15 +98,17 @@ public class BookingHistoryController implements Initializable {
 
             while (rs.next()) {
                 String showTime = "18:00";
+                java.sql.Date showDate = rs.getDate("showtime_date");
+                java.sql.Timestamp bookingTs = rs.getTimestamp("booking_date");
                 BookingRecord record = new BookingRecord(
                         rs.getInt("booking_id"),
                         rs.getString("movie_title"),
-                        rs.getDate("showtime_date").toString(),
+                        showDate != null ? showDate.toString() : "",
                         showTime,
-                        rs.getString("seat_numbers"),
+                        rs.getString("seat_numbers") != null ? rs.getString("seat_numbers") : "",
                         rs.getDouble("total_price"),
                         rs.getString("payment_method"),
-                        rs.getTimestamp("booking_date").toLocalDateTime(),
+                        bookingTs != null ? bookingTs.toLocalDateTime() : LocalDateTime.now(),
                         rs.getString("payment_status")
                 );
                 bookingHistoryList.add(record);
@@ -131,10 +133,12 @@ public class BookingHistoryController implements Initializable {
             return;
         }
 
-        ObservableList<BookingRecord> filteredList = FXCollections.observableArrayList(bookingHistoryList.stream().filter(b-> String.valueOf(b.getBookingId()).startsWith(searchText) ||
-                b.getMovieTitle().toLowerCase().startsWith(searchText)|| b.getSeats().toLowerCase().startsWith(searchText)||
-                b.getShowDate().startsWith(searchText)|| b.getShowTime().startsWith(searchText) || b.getSeats().toLowerCase().startsWith(searchText)||
-                String.valueOf(b.getPrice()).startsWith(searchText)).toList());
+        ObservableList<BookingRecord> filteredList = FXCollections.observableArrayList(bookingHistoryList.stream().filter(b-> String.valueOf(b.getBookingId()).contains(searchText) ||
+                (b.getMovieTitle() != null && b.getMovieTitle().toLowerCase().contains(searchText)) ||
+                (b.getSeats() != null && b.getSeats().toLowerCase().contains(searchText)) ||
+                (b.getShowDate() != null && b.getShowDate().contains(searchText)) ||
+                (b.getStatus() != null && b.getStatus().toLowerCase().contains(searchText)) ||
+                String.valueOf(b.getPrice()).contains(searchText)).toList());
 
 
         bookingTable.setItems(filteredList);
@@ -202,8 +206,10 @@ public class BookingHistoryController implements Initializable {
                 ButtonType.YES, ButtonType.NO);
 
         if (confirmation.showAndWait().orElse(ButtonType.NO) == ButtonType.YES) {
+            Connection connection = null;
             try  {
-                Connection connection = DBConnection.getConnection();
+                connection = DBConnection.getConnection();
+                connection.setAutoCommit(false);
                 String updateBookingSql = "update bookings set payment_status = 'CANCELLED' where id = ?";
                 PreparedStatement stmt = connection.prepareStatement(updateBookingSql);
                 stmt.setInt(1, booking.getBookingId());
@@ -216,12 +222,20 @@ public class BookingHistoryController implements Initializable {
                 PreparedStatement statement = connection.prepareStatement(sql);
                 statement.setInt(1,booking.getBookingId());
                 statement.executeUpdate();
+                connection.commit();
                 loadBookingHistory();
                 showAlert("Success", "Booking cancelled successfully!\nRefund will be processed within 3-5 business days.");
 
             } catch (SQLException e) {
+                if (connection != null) {
+                    try { connection.rollback(); } catch (SQLException ignored) {}
+                }
                 e.printStackTrace();
                 showAlert("Error", "Failed to cancel booking: " + e.getMessage());
+            } finally {
+                if (connection != null) {
+                    try { connection.setAutoCommit(true); connection.close(); } catch (SQLException ignored) {}
+                }
             }
         }
     }

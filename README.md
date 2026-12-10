@@ -9,23 +9,23 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 ## Features
 
 ### Customer
-- Register and log in
-- Browse available movies and showtimes
-- Book seats for a selected showtime
-- Apply coupon/discount codes at payment
-- View booking history
-- Ticket confirmation with a **QR code** (ZXing)
+- Register with email OTP verification and log in
+- Browse and search movies, view posters/ratings, and open trailers
+- Book seats for a selected show date/time (booked seats are shown and cannot be re-selected; cancelled bookings free their seats)
+- Apply a coupon/discount code at payment (one coupon per booking, discounts never stack)
+- Pay and get a ticket confirmation with a **QR code** (ZXing) showing the real payment method
+- View booking history, search it, and cancel an eligible booking
 - Write movie reviews and submit complaints
 - About page
 
 ### Admin
-- Register and log in
+- Register with email OTP verification and log in
 - Dashboard with booking overview
-- Add and manage movies (with posters in `movie_posters/`)
-- View bookings
-- Add coupons and manage discounts/coupons
+- Add movies (poster upload to `movie_posters/`; 30 days of showtimes are created automatically) and manage/delete movies
+- View bookings, cancel or rebook them, and view customer details
+- Add coupons (fixed or percentage, with expiry) and manage discounts/coupons
 - View customer complaints
-- Revenue report
+- Revenue report (chart + total)
 
 ---
 
@@ -38,7 +38,7 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 | Database | MySQL (`mysql-connector-j` 8.2.0) |
 | Build | Maven (wrapper included: `mvnw` / `mvnw.cmd`) |
 | QR code | ZXing 3.5.3 |
-| Mail library | Jakarta Mail 2.0.1 (dependency) |
+| Mail | Jakarta Mail 2.0.1 (registration OTP email via Gmail SMTP) |
 | Tests | JUnit Jupiter 5.10.2 (test scope) |
 
 ---
@@ -106,6 +106,20 @@ export DB_PASSWORD=your_mysql_password
 
 In an IDE, set the same variables in the run configuration.
 
+Registration OTP email also needs mail credentials from environment variables — never hard-code them in source code:
+
+| Variable | Purpose |
+| --- | --- |
+| `MAIL_FROM` | Gmail address used to send the OTP |
+| `MAIL_PASSWORD` | Gmail **app password** for that account |
+
+```bash
+export MAIL_FROM=your_gmail_address
+export MAIL_PASSWORD=your_gmail_app_password
+```
+
+Without these two variables the app still runs, but registration shows "Email is not configured" when sending an OTP.
+
 ### 4. Run
 
 ```bash
@@ -119,6 +133,13 @@ mvnw.cmd javafx:run
 ```
 
 The app opens on the login-selection screen; choose **Customer** or **Admin**.
+
+### Booking flow
+
+1. Customer logs in → **View Movies** → select a movie → **Book**.
+2. Pick show date, show time and number of seats, then select exactly that many available seats.
+3. **Proceed to Payment** → optionally apply one coupon → enter the payment amount → **Process Payment**.
+4. **Generate Ticket** shows the QR-code ticket. The booking then appears in **Booking History**.
 
 ---
 

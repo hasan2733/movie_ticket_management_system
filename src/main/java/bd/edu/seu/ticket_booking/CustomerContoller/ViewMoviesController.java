@@ -82,7 +82,7 @@ public class ViewMoviesController implements Initializable {
 
     @FXML
     public void trailerEvent(ActionEvent event) {
-        if (selectedMovie != null && selectedMovie.getTrailerUrl() != null)
+        if (selectedMovie != null && selectedMovie.getTrailerUrl() != null && !selectedMovie.getTrailerUrl().isBlank())
         {
             try {
                 java.awt.Desktop.getDesktop().browse(new URI(selectedMovie.getTrailerUrl()));
@@ -110,9 +110,15 @@ public class ViewMoviesController implements Initializable {
 
         movieTable.getSelectionModel().selectedItemProperty().addListener(
                 (obs, old, val) -> {
+                    selectedMovie = val;
                     if (val != null) {
-                        selectedMovie = val;
                         showMovieDetails(val);
+                    } else {
+                        movieTItleField.setText("");
+                        genreField.setText("");
+                        durationField.setText("");
+                        ratingField.setText("");
+                        posterImage.setImage(null);
                     }
                 }
         );
@@ -152,9 +158,11 @@ public class ViewMoviesController implements Initializable {
 
     @FXML
     public void searchEvent(KeyEvent event) {
-        String text = searchField.getText().toLowerCase();
-        List<Movie>filtered = movieList.stream().filter(m->m.getTitle().toLowerCase().startsWith(text)
-        ||m.getGenre().toLowerCase().startsWith(text) || String.valueOf(m.getRatings()).startsWith(text)).toList();
+        String text = searchField.getText().trim().toLowerCase();
+        List<Movie>filtered = movieList.stream().filter(m->
+        (m.getTitle() != null && m.getTitle().toLowerCase().contains(text))
+        || (m.getGenre() != null && m.getGenre().toLowerCase().contains(text))
+        || String.valueOf(m.getRatings()).contains(text)).toList();
         movieTable.setItems(FXCollections.observableArrayList(filtered));
     }
 

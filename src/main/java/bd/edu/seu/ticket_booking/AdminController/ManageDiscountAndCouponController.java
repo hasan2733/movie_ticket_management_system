@@ -11,6 +11,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -62,6 +63,14 @@ public class ManageDiscountAndCouponController implements Initializable {
         Discount selected = discountTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             showAlert("No selection", "Please select a discount to delete.");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete coupon \"" + selected.getCode() + "\"? This cannot be undone.",
+                ButtonType.YES, ButtonType.NO);
+        confirm.setTitle("Confirm Delete");
+        if (confirm.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) {
             return;
         }
 

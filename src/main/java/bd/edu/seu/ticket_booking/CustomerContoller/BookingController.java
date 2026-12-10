@@ -91,6 +91,9 @@ public class BookingController implements Initializable {
     }
 
     private void loadShowtimesForDate() {
+        selectedSeats.clear();
+        updateSelectedSeatsLabel();
+        calculateTotalPrice();
         showTimeToIdMap.clear();
         showTimeComboBox.getItems().clear();
         showtimeId = 0;
@@ -209,7 +212,7 @@ public class BookingController implements Initializable {
 
         try  {
             Connection conn = DBConnection.getConnection();
-            String sql = "select bs.seat_number from bookings b join booking_seats bs on b.id = bs.booking_id where b.showtime_id = ?";
+            String sql = "select bs.seat_number from bookings b join booking_seats bs on b.id = bs.booking_id where b.showtime_id = ? and b.payment_status <> 'CANCELLED'";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, showtimeId);
             ResultSet rs = ps.executeQuery();
@@ -238,6 +241,7 @@ public class BookingController implements Initializable {
 
                 Button seatButton = new Button(seatNumber);
                 seatButton.setPrefSize(36, 28);
+                seatButton.setAccessibleText("Seat " + seatNumber + (bookedSeats.contains(seatNumber) ? " (booked)" : selectedSeats.contains(seatNumber) ? " (selected)" : " (available)"));
                 seatButton.setStyle("-fx-font-size: 11px;");
 
                 if (bookedSeats.contains(seatNumber)) {
@@ -295,7 +299,7 @@ public class BookingController implements Initializable {
 
     private void calculateTotalPrice() {
         double total = selectedSeats.size() * ticketPrice;
-        totalPriceLabel.setText(String.format("Total Price: %.2f", total));
+        totalPriceLabel.setText(String.format("Total Price: ৳%.2f", total));
     }
 
     @FXML
@@ -308,8 +312,17 @@ public class BookingController implements Initializable {
             showAlert("Error", "Please select a show time.");
             return;
         }
-        if (selectedSeats.isEmpty()) {
-            showAlert("Error", "Please select at least one seat.");
+        if (showDatePicker.getValue().isBefore(LocalDate.now())) {
+            showAlert("Error", "Please select today or a future show date.");
+            return;
+        }
+        if (showtimeId <= 0) {
+            showAlert("Error", "No showtime is available for the selected date. Please pick another date.");
+            return;
+        }
+        int seatCount = seatCountComboBox.getValue() != null ? seatCountComboBox.getValue() : 1;
+        if (selectedSeats.size() != seatCount) {
+            showAlert("Error", "Please select exactly " + seatCount + " seat(s) to continue.");
             return;
         }
 
@@ -326,8 +339,15 @@ public class BookingController implements Initializable {
         CurrentBooking.setMovieTitle(selectedMovie);
         CurrentBooking.setShowDate(showDatePicker.getValue());
         CurrentBooking.setShowTime(showTimeComboBox.getValue());
-        CurrentBooking.setSelectedSeats(new ArrayList<>(selectedSeats));
+        List<String> sortedSeats = new ArrayList<>(selectedSeats);
+        Collections.sort(sortedSeats);
+        CurrentBooking.setSelectedSeats(sortedSeats);
         CurrentBooking.setTotalPrice(selectedSeats.size() * ticketPrice);
+        CurrentBooking.setOriginalTotalPrice(selectedSeats.size() * ticketPrice);
+        CurrentBooking.setBookingId(0);
+        CurrentBooking.setTransactionId(null);
+        CurrentBooking.setCouponCode(null);
+        CurrentBooking.setPaymentMethod(null);
         CurrentBooking.setShowtimeId(showtimeId);
 
         HelloApplication.changeScene("payment.fxml");

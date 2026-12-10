@@ -114,6 +114,7 @@ public class AdminBookingViewController implements Initializable {
         }catch (SQLException e)
         {
             e.printStackTrace();
+            showAlert("Database Error", "Failed to load bookings: " + e.getMessage());
         }
     }
     private String resolveMovieTitle(Connection conn, int movieId)
@@ -176,8 +177,10 @@ public class AdminBookingViewController implements Initializable {
             String q = "update bookings set payment_status = 'CANCELLED' where id = ?";
             String deletePayment = "delete from payments where booking_id = ?";
             String updateHistory = "update booking_history set payment_status = 'CANCELLED' where booking_id = ?";
+            Connection conn = null;
             try {
-                Connection conn = DBConnection.getConnection();
+                conn = DBConnection.getConnection();
+                conn.setAutoCommit(false);
                 PreparedStatement ps = conn.prepareStatement(q);
                 PreparedStatement ps2 = conn.prepareStatement(deletePayment);
                 PreparedStatement ps3 = conn.prepareStatement(updateHistory);
@@ -187,6 +190,7 @@ public class AdminBookingViewController implements Initializable {
                 ps2.executeUpdate();
                 ps3.setInt(1, selected.getBookingId());
                 ps3.executeUpdate();
+                conn.commit();
                 if (updated > 0) {
                     showAlert("Success", "Booking cancelled successfully.");
                     loadBookings();
@@ -196,7 +200,15 @@ public class AdminBookingViewController implements Initializable {
             }
             catch (SQLException e)
             {
+                if (conn != null) {
+                    try { conn.rollback(); } catch (SQLException ignored) {}
+                }
                 e.printStackTrace();
+                showAlert("Database Error", "Failed to cancel booking: " + e.getMessage());
+            } finally {
+                if (conn != null) {
+                    try { conn.setAutoCommit(true); conn.close(); } catch (SQLException ignored) {}
+                }
             }
         }
     }
@@ -222,8 +234,10 @@ public class AdminBookingViewController implements Initializable {
             String updateBooking = "update bookings set payment_status = 'PAID' where id = ?";
             String updateHistory = "update booking_history set payment_status = 'PAID' where booking_id = ?";
             String updatePayments = "insert into payments (booking_id, amount, payment_method, transaction_id, payment_date) values (?, ?, ?, ?, NOW())";
+            Connection conn = null;
             try  {
-                Connection conn = DBConnection.getConnection();
+                conn = DBConnection.getConnection();
+                conn.setAutoCommit(false);
                 PreparedStatement ps1 = conn.prepareStatement(updateBooking);
                 PreparedStatement ps2 = conn.prepareStatement(updateHistory);
                 PreparedStatement ps3 = conn.prepareStatement(updatePayments);
@@ -237,6 +251,7 @@ public class AdminBookingViewController implements Initializable {
                 int updated = ps1.executeUpdate();
                 ps2.executeUpdate();
                 ps3.executeUpdate();
+                conn.commit();
 
                 if (updated > 0) {
                     showAlert("Success", "Booking rebooked successfully.");
@@ -246,8 +261,15 @@ public class AdminBookingViewController implements Initializable {
                 }
 
             } catch (SQLException e) {
+                if (conn != null) {
+                    try { conn.rollback(); } catch (SQLException ignored) {}
+                }
                 e.printStackTrace();
-                showAlert("Database Error", "Failed to rebook booking.");
+                showAlert("Database Error", "Failed to rebook booking: " + e.getMessage());
+            } finally {
+                if (conn != null) {
+                    try { conn.setAutoCommit(true); conn.close(); } catch (SQLException ignored) {}
+                }
             }
         }
     }

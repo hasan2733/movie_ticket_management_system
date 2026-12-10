@@ -45,8 +45,12 @@ public class AddReviewController implements Initializable {
     @FXML
     public void saveButton(ActionEvent event) {
         Double rating = ratings.getValue();
-        String comment = commentBox.getText();
+        String comment = commentBox.getText().trim();
 
+        if (CurrentMovie.getId() <= 0 || CurrentUser.getId() <= 0) {
+            showAlert("Error", "Please log in and select a movie before writing a review.");
+            return;
+        }
         if (rating == null || comment.isEmpty()) {
             showAlert("Error", "Please select a rating and write a comment!");
             return;
@@ -78,7 +82,7 @@ public class AddReviewController implements Initializable {
         obs.add(4.0);
         obs.add(5.0);
         ratings.setItems(obs);
-        titleLabel.setText(ViewMoviesController.myMovie);
+        titleLabel.setText(CurrentMovie.getTitle() != null ? CurrentMovie.getTitle() : ViewMoviesController.myMovie);
         String imagePath = ViewMoviesController.myimagePath;
 
         if(imagePath!= null && !imagePath.isEmpty())

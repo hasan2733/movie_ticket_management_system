@@ -3,7 +3,6 @@ package bd.edu.seu.ticket_booking.CustomerContoller;
 import bd.edu.seu.ticket_booking.DB.DBConnection;
 import bd.edu.seu.ticket_booking.HelloApplication;
 import bd.edu.seu.ticket_booking.Utitlity.CurrentUser;
-import com.mysql.cj.xdevapi.Warning;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -47,6 +46,10 @@ public class AddComplainController implements Initializable {
         }
 
         String username = CurrentUser.getName();
+        if (username == null || username.isBlank()) {
+            showAlert("Warnings", "Please log in before submitting a complaint.");
+            return;
+        }
         String sql = "insert into complaints (username, complaint_type, message) values (?, ?, ?)";
         try {
             Connection connection = DBConnection.getConnection();
@@ -55,11 +58,13 @@ public class AddComplainController implements Initializable {
             preparedStatement.setString(2, type);
             preparedStatement.setString(3, message);
             preparedStatement.executeUpdate();
-            showAlert("Success","Complain successfully submitted");
+            showAlert("Success", "Complaint successfully submitted");
+            textArea.clear();
         }
         catch(SQLException e)
         {
             e.printStackTrace();
+            showAlert("Error", "Failed to submit complaint: " + e.getMessage());
         }
     }
 

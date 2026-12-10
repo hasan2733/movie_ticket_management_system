@@ -36,6 +36,7 @@ public class AdminRegistrationController {
     public TextField usernameField;
 
     private String generatedOtp;
+    private String otpEmail;
 
     @FXML
     public void backTologinEvent(ActionEvent event) {
@@ -67,7 +68,7 @@ public class AdminRegistrationController {
         }
         if(password.length()<4 )
         {
-            showAlert("Error","Password must be at leat 4 character");
+            showAlert("Error","Password must be at least 4 characters");
             return;
         }
         if(!password.matches(".*[A-Z].*") || !password.matches(".*[a-z].*"))
@@ -82,6 +83,10 @@ public class AdminRegistrationController {
         }
 
         String enteredOpt = opt.getText().trim();
+        if (otpEmail == null || !otpEmail.equalsIgnoreCase(email)) {
+            showAlert("Error", "OTP was sent to a different email. Please send OTP again.");
+            return;
+        }
         if(generatedOtp == null)
         {
             showAlert("Error", "Please send and verify your OTP first!");
@@ -132,6 +137,9 @@ public class AdminRegistrationController {
 
     public boolean emailValidation(String email)
     {
+        if (email == null || email.contains(" ")) {
+            return false;
+        }
         int atPos = email.indexOf('@');
         int lastAtPos = email.lastIndexOf('@');
         if(atPos <=0 || atPos!=lastAtPos)
@@ -176,25 +184,34 @@ public class AdminRegistrationController {
             return;
         }
 
-        generatedOtp = String.valueOf(new Random().nextInt(900000) + 100000);
+        String otpCode = String.valueOf(new Random().nextInt(900000) + 100000);
 
 
         String subject = "Your OTP for Movie Ticket Management System Registration";
-        String body = "Dear Admin,\n\nYour OTP is: " + generatedOtp +
+        String body = "Dear Admin,\n\nYour OTP is: " + otpCode +
                 "\n\nPlease use this code to complete your registration.\n\nThank you,\nMovie Ticket Management System";
 
         try {
             sendEmail(email, subject, body);
+            generatedOtp = otpCode;
+            otpEmail = email;
             showAlert("Success", "OTP sent successfully to " + email);
         } catch (Exception e) {
+            generatedOtp = null;
+            otpEmail = null;
             showAlert("Error", "Failed to send OTP: " + e.getMessage());
         }
     }
 
     public void sendEmail(String toMail,String subject,String message)
     {
-        final String fromEmail = "musfiqr856@gmail.com";
-        final String fromPassword = "ifki wjyb twyu crzn";
+        final String fromEmail = System.getenv("MAIL_FROM");
+        final String fromPassword = System.getenv("MAIL_PASSWORD");
+        if (fromEmail == null || fromEmail.isBlank()
+                || fromPassword == null || fromPassword.isBlank()) {
+            throw new IllegalStateException(
+                    "Email is not configured. Set MAIL_FROM and MAIL_PASSWORD environment variables.");
+        }
 
         Properties props = new Properties();
         props.put("mail.smtp.auth", "true");
@@ -217,8 +234,7 @@ public class AdminRegistrationController {
 
             Transport.send(msg);
         } catch (MessagingException e) {
-            e.printStackTrace();
-            showAlert("Error", "Failed to send email: " + e.getMessage());
+            throw new RuntimeException("Failed to send email: " + e.getMessage(), e);
         }
     }
 

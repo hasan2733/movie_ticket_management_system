@@ -40,7 +40,7 @@ public class AddCouponController implements Initializable {
 
     @FXML
     public void saveEvent(ActionEvent event) {
-        String code = codeField.getText().trim();
+        String code = codeField.getText().trim().toUpperCase();
         String type = typeField.getValue();
         String applicable = applicableField.getValue();
         String expiryDate = expirayField.getValue() != null ? expirayField.getValue().toString() : null;
@@ -53,6 +53,16 @@ public class AddCouponController implements Initializable {
 
         try {
             double value = Double.parseDouble(valueText);
+            if (!Double.isFinite(value) || value <= 0
+                    || ("PERCENTAGE".equals(type) && value > 100)) {
+                showAlert("Validation Error", "Value must be positive"
+                        + ("PERCENTAGE".equals(type) ? " and at most 100 for a percentage coupon." : "."));
+                return;
+            }
+            if (expirayField.getValue().isBefore(LocalDate.now())) {
+                showAlert("Validation Error", "Expiry date cannot be in the past.");
+                return;
+            }
 
             try {
                 Connection connection = DBConnection.getConnection();
@@ -75,6 +85,9 @@ public class AddCouponController implements Initializable {
             catch (SQLException e)
             {
                 e.printStackTrace();
+                showAlert("Error", e.getErrorCode() == 1062
+                        ? "A coupon with this code already exists."
+                        : "Database error: " + e.getMessage());
             }
 
         } catch (NumberFormatException e) {
@@ -103,7 +116,7 @@ public class AddCouponController implements Initializable {
             if(selected.equals("SPECIFIC_MOVIE") || selected.equals("NEW_CUSTOMER"))
             {
                 applicableField.getSelectionModel().clearSelection();
-                showAlert("Alert","This selection now off , please select 'ALL'");
+                showAlert("Alert", "This option is not available yet, please select 'ALL'");
             }
         });
         expirayField.setDayCellFactory(d-> new DateCell(){

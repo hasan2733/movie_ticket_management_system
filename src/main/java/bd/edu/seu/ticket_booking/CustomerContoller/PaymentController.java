@@ -30,23 +30,43 @@ public class PaymentController implements Initializable {
     private TextField paymentAmountField;
     @FXML
     private TextField couponField;
+    @FXML
+    private Label discountLabel;
 
     private double totalAmount;
+    private double originalAmount;
+    private String appliedCouponCode;
     private boolean paymentProcessed = false;
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        movieLabel.setText(CurrentBooking.getMovieTitle());
+        movieLabel.setText(CurrentBooking.getMovieTitle() != null ? CurrentBooking.getMovieTitle() : "Unknown Movie");
         showTimeLabel.setText(CurrentBooking.getShowDate() + " " + CurrentBooking.getShowTime());
-        String seats = String.join(", ", CurrentBooking.getSelectedSeats());
-        seatsLabel.setText(seats);
+        List<String> selectedSeats = CurrentBooking.getSelectedSeats();
+        seatsLabel.setText(selectedSeats != null && !selectedSeats.isEmpty()
+                ? String.join(", ", selectedSeats) : "None");
         totalAmount = CurrentBooking.getTotalPrice();
+        originalAmount = CurrentBooking.getOriginalTotalPrice() > 0
+                ? CurrentBooking.getOriginalTotalPrice() : totalAmount;
+        appliedCouponCode = CurrentBooking.getCouponCode();
+        if (appliedCouponCode != null && discountLabel != null) {
+            discountLabel.setText("Coupon " + appliedCouponCode + " applied");
+        }
         totalAmountLabel.setText(String.format("৳%.2f", totalAmount));
+        if (CurrentBooking.getBookingId() > 0) {
+            paymentProcessed = true;
+            paymentStatusLabel.setText("Payment Successful!");
+            paymentStatusLabel.setStyle("-fx-text-fill: #27ae60;");
+        }
     }
 
     @FXML
     private void applyCoupon() {
-        String code = couponField.getText().trim();
+        if (paymentProcessed) {
+            showAlert("Info", "Payment is already completed for this booking.");
+            return;
+        }
+        String code = couponField.getText().trim().toUpperCase();
         if (code.isEmpty()) {
             showAlert("Error", "Please enter a coupon code.");
             return;
@@ -60,17 +80,26 @@ public class PaymentController implements Initializable {
             if (rs.next()) {
                 String type = rs.getString("type");
                 double value = rs.getDouble("value");
+                if (code.equals(appliedCouponCode)) {
+                    showAlert("Info", "This coupon is already applied.");
+                    return;
+                }
+                // Always discount from the original amount so repeated
+                // clicks (or a different coupon) never stack discounts.
                 double discount = "FIXED".equalsIgnoreCase(type)
                         ? value
-                        : (totalAmount * value) / 100.0;
-
-                if (discount < 0) discount = 0;
-                totalAmount = Math.max(0, totalAmount - discount);
+                        : (originalAmount * value) / 100.0;
+                discount = Math.max(0, Math.min(originalAmount, discount));
+                totalAmount = Math.max(0, originalAmount - discount);
+                appliedCouponCode = code;
                 CurrentBooking.setTotalPrice(totalAmount);
                 CurrentBooking.setCouponCode(code);
 
-                totalAmountLabel.setText(String.format("৳%.2f (Coupon Applied)", totalAmount));
-                showAlert("Success", "Coupon applied successfully! Discount: ৳" + discount);
+                totalAmountLabel.setText(String.format("৳%.2f", totalAmount));
+                if (discountLabel != null) {
+                    discountLabel.setText(String.format("Coupon %s applied: -৳%.2f", code, discount));
+                }
+                showAlert("Success", String.format("Coupon applied successfully! Discount: ৳%.2f", discount));
             } else {
                 showAlert("Invalid", "Coupon code is invalid or expired.");
             }
@@ -81,14 +110,26 @@ public class PaymentController implements Initializable {
 
     @FXML
     private void processPayment() {
+        if (paymentProcessed) {
+            showAlert("Info", "Payment is already completed for this booking. Please generate your ticket.");
+            return;
+        }
         try {
-            double paidAmount = Double.parseDouble(paymentAmountField.getText());
+            double paidAmount = Double.parseDouble(paymentAmountField.getText().trim());
+            if (!Double.isFinite(paidAmount) || paidAmount < 0) {
+                throw new NumberFormatException("Invalid amount");
+            }
             if (paidAmount >= totalAmount) {
-                paymentStatusLabel.setText("Payment Successful!");
-                paymentStatusLabel.setStyle("-fx-text-fill: #27ae60;");
-                paymentProcessed = true;
-                savePaymentToDatabase(paidAmount);
-                showAlert("Success", "Payment processed successfully! You can now generate your ticket.");
+                if (savePaymentToDatabase(paidAmount)) {
+                    paymentStatusLabel.setText("Payment Successful!");
+                    paymentStatusLabel.setStyle("-fx-text-fill: #27ae60;");
+                    paymentProcessed = true;
+                    showAlert("Success", "Payment processed successfully! You can now generate your ticket.");
+                } else {
+                    paymentStatusLabel.setText("Payment Failed!");
+                    paymentStatusLabel.setStyle("-fx-text-fill: #e74c3c;");
+                    paymentProcessed = false;
+                }
             } else {
                 paymentStatusLabel.setText("Insufficient Amount!");
                 paymentStatusLabel.setStyle("-fx-text-fill: #e74c3c;");
@@ -104,17 +145,23 @@ public class PaymentController implements Initializable {
     }
 
 
-    private void savePaymentToDatabase(double paidAmount) {
+    private boolean savePaymentToDatabase(double paidAmount) {
         String transactionId = UUID.randomUUID().toString();
 
-        try {
-            Connection connection = DBConnection.getConnection();
-            connection.setAutoCommit(false);
+        int customerId = CurrentUser.isLoggedIn() ? CurrentUser.getId() : 0;
+        int movieId = CurrentBooking.getMovieId();
+        int showtimeId = CurrentBooking.getShowtimeId();
+        List<String> seats = CurrentBooking.getSelectedSeats();
+        if (customerId <= 0 || movieId <= 0 || showtimeId <= 0 || seats == null || seats.isEmpty()) {
+            showAlert("Error", "Booking details are incomplete. Please log in and select a movie, showtime and seats again.");
+            return false;
+        }
+        double finalAmount = Math.max(0, totalAmount);
 
-            int customerId = CurrentUser.isLoggedIn() ? CurrentUser.getId() : 9999;
-            int movieId = CurrentBooking.getMovieId() > 0 ? CurrentBooking.getMovieId() : 9999;
-            int showtimeId = CurrentBooking.getShowtimeId() > 0 ? CurrentBooking.getShowtimeId() : 9999;
-            double finalAmount = totalAmount > 0 ? totalAmount : 0.0;
+        Connection connection = null;
+        try {
+            connection = DBConnection.getConnection();
+            connection.setAutoCommit(false);
 
             String bookingSql = "insert into bookings (customer_id, movie_id, showtime_id, total_price, booking_date, payment_status) " +
                     "values (?, ?, ?, ?, NOW(), 'PAID')";
@@ -134,8 +181,7 @@ public class PaymentController implements Initializable {
             bookingId = keys.getInt(1);
             CurrentBooking.setBookingId(bookingId);
 
-            List<String> seats = CurrentBooking.getSelectedSeats();
-            if (seats != null && !seats.isEmpty()) {
+            if (!seats.isEmpty()) {
                 String seatSql = "insert into booking_seats (booking_id, seat_number) values (?, ?)";
                 PreparedStatement seatStmt = connection.prepareStatement(seatSql);
                 for (String seat : seats) {
@@ -151,18 +197,30 @@ public class PaymentController implements Initializable {
                     "values (?, ?, ?, ?, NOW())";
             PreparedStatement paymentStmt = connection.prepareStatement(paymentSql);
             paymentStmt.setInt(1, bookingId);
-            paymentStmt.setDouble(2, paidAmount > 0 ? paidAmount : 0.0);
+            paymentStmt.setDouble(2, finalAmount);
             paymentStmt.setString(3, "Cash");
             paymentStmt.setString(4, transactionId != null ? transactionId : "nai");
             paymentStmt.executeUpdate();
 
+            saveToBookingHistory(connection, bookingId, finalAmount);
+            connection.commit();
+
             CurrentBooking.setPaymentMethod("Cash");
             CurrentBooking.setTransactionId(transactionId);
-            saveToBookingHistory(bookingId, paidAmount);
+            return true;
 
         } catch (SQLException e) {
+            if (connection != null) {
+                try { connection.rollback(); } catch (SQLException ignored) {}
+            }
+            CurrentBooking.setBookingId(0);
             e.printStackTrace();
             showAlert("Error", "Failed to save payment: " + e.getMessage());
+            return false;
+        } finally {
+            if (connection != null) {
+                try { connection.setAutoCommit(true); connection.close(); } catch (SQLException ignored) {}
+            }
         }
     }
 
@@ -177,6 +235,10 @@ public class PaymentController implements Initializable {
 
     @FXML
     private void backToBooking() {
+        if (paymentProcessed) {
+            showAlert("Info", "Payment is already completed. Please generate your ticket.");
+            return;
+        }
         HelloApplication.changeScene("booking.fxml");
     }
 
@@ -189,13 +251,12 @@ public class PaymentController implements Initializable {
     }
 
 
-    private void saveToBookingHistory(int bookingId, double paidAmount) {
+    private void saveToBookingHistory(Connection connection, int bookingId, double finalAmount) throws SQLException {
         String sql = "insert into booking_history (booking_id, customer_id, movie_title, showtime_date, " +
                 "seat_numbers, total_price, payment_method, booking_date, payment_status) " +
                 "values (?, ?, ?, ?, ?, ?, ?, NOW(), 'PAID')";
 
-        try {
-            Connection connection = DBConnection.getConnection();
+        {
             PreparedStatement stmt = connection.prepareStatement(sql);
 
             stmt.setInt(1, bookingId);
@@ -203,19 +264,20 @@ public class PaymentController implements Initializable {
             stmt.setString(3, CurrentBooking.getMovieTitle());
             stmt.setDate(4, Date.valueOf(CurrentBooking.getShowDate()));
             stmt.setString(5, String.join(", ", CurrentBooking.getSelectedSeats()));
-            stmt.setDouble(6, paidAmount);
+            stmt.setDouble(6, finalAmount);
             stmt.setString(7, "Cash");
 
             stmt.executeUpdate();
-
-        } catch (SQLException e) {
-            System.err.println(" Note: Failed to save booking history - " + e.getMessage());
         }
     }
 
     @FXML
     public void availableCoupon()
     {
+      if (paymentProcessed) {
+          showAlert("Info", "Payment is already completed for this booking.");
+          return;
+      }
       HelloApplication.changeScene("showCoupon.fxml");
     }
 }

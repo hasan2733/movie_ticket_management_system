@@ -43,15 +43,24 @@ public class BookingRecord {
             return false;
         }
 
+        if (bookingDate == null || showDate == null || showDate.isBlank()
+                || showTime == null || showTime.isBlank()) {
+            return false;
+        }
         LocalDateTime now = LocalDateTime.now();
         long hoursSinceBooking = java.time.temporal.ChronoUnit.HOURS.between(bookingDate, now);
-        LocalDateTime showDateTime = LocalDateTime.parse(showDate + "T" + showTime + ":00");
+        LocalDateTime showDateTime;
+        try {
+            showDateTime = LocalDateTime.parse(showDate + "T" + showTime + ":00");
+        } catch (java.time.format.DateTimeParseException e) {
+            return false;
+        }
         boolean showtimeInFuture = showDateTime.isAfter(now);
 
-        return hoursSinceBooking < 24 && showtimeInFuture;
+        return hoursSinceBooking >= 0 && hoursSinceBooking < 24 && showtimeInFuture;
     }
 
     public String getFormattedBookingDate() {
-        return bookingDate.toString().replace("T", " ");
+        return bookingDate != null ? bookingDate.toString().replace("T", " ") : "";
     }
 }

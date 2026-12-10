@@ -64,12 +64,20 @@ public class AddMovieController {
             double duration = Double.parseDouble(durationStr);
             double ratings = Double.parseDouble(ratingsStr);
 
-            if (duration <= 0 || ratings < 0 || ratings > 10) {
+            if (!Double.isFinite(duration) || !Double.isFinite(ratings)
+                    || duration <= 0 || ratings < 0 || ratings > 10) {
                 showAlert("Error", "Duration must be positive and ratings must be between 0-10!");
                 return;
             }
 
+            if (!trailerUrl.isEmpty() && !trailerUrl.startsWith("http://")
+                    && !trailerUrl.startsWith("https://")) {
+                showAlert("Error", "Trailer URL must start with http:// or https://");
+                return;
+            }
+
             Connection connection = DBConnection.getConnection();
+            connection.setAutoCommit(false);
 
             String sql = "insert into movies (title, genre, duration, ratings, trailer_url, image_path) values (?, ?, ?, ?, ?, ?)";
             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
@@ -105,14 +113,17 @@ public class AddMovieController {
                 }
                 showtimeStmt.executeBatch();
                 showtimeStmt.close();
+                connection.commit();
 
                 showAlert("Success", "Movie and showtimes added successfully!");
                 backEvent(null);
             } else {
+                connection.rollback();
                 showAlert("Error", "Failed to add movie!");
             }
 
             statement.close();
+            connection.setAutoCommit(true);
             connection.close();
         } catch (NumberFormatException e) {
             showAlert("Error", "Duration and ratings must be valid numbers!");

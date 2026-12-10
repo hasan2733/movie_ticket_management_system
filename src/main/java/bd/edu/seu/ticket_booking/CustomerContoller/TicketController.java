@@ -30,21 +30,27 @@ public class TicketController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        movieLabel.setText(CurrentBooking.getMovieTitle());
+        String movieTitle = CurrentBooking.getMovieTitle() != null ? CurrentBooking.getMovieTitle() : "Unknown Movie";
+        java.util.List<String> selectedSeats = CurrentBooking.getSelectedSeats();
+        String seats = selectedSeats != null && !selectedSeats.isEmpty()
+                ? String.join(", ", selectedSeats) : "None";
+        String paymentMethod = CurrentBooking.getPaymentMethod() != null
+                ? CurrentBooking.getPaymentMethod() : "Cash";
+        movieLabel.setText(movieTitle);
         showTimeLabel.setText(CurrentBooking.getShowDate() + " " + CurrentBooking.getShowTime());
-        seatsLabel.setText(String.join(", ", CurrentBooking.getSelectedSeats()));
-        bookingIdLabel.setText("AH" + CurrentBooking.getBookingId());
+        seatsLabel.setText(seats);
+        bookingIdLabel.setText("BKG" + CurrentBooking.getBookingId());
         transactionIdLabel.setText(CurrentBooking.getTransactionId());
-        amountLabel.setText("BDT" + String.format("%.2f", CurrentBooking.getTotalPrice()));
-        paymentMethodLabel.setText("BKash");
+        amountLabel.setText("BDT " + String.format("%.2f", CurrentBooking.getTotalPrice()));
+        paymentMethodLabel.setText(paymentMethod);
 
-        String qrData = "Movie: " + CurrentBooking.getMovieTitle() +
+        String qrData = "Movie: " + movieTitle +
                 "\nDate & Time: " + CurrentBooking.getShowDate() + " " + CurrentBooking.getShowTime() +
-                "\nSeats: " + String.join(", ", CurrentBooking.getSelectedSeats()) +
+                "\nSeats: " + seats +
                 "\nBooking ID: BKG" + CurrentBooking.getBookingId() +
                 "\nTransaction ID: " + CurrentBooking.getTransactionId() +
-                "\nAmount Paid: BDT" + String.format("%.2f", CurrentBooking.getTotalPrice()) +
-                "\nPayment Method: BKash";
+                "\nAmount Paid: BDT " + String.format("%.2f", CurrentBooking.getTotalPrice()) +
+                "\nPayment Method: " + paymentMethod;
 
         try {
             QRCodeWriter qrCodeWriter = new QRCodeWriter();

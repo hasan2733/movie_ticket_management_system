@@ -63,6 +63,7 @@ public class RevenueReportController implements Initializable {
 
             while (rs.next()) {
                 String title = rs.getString("title");
+                if (title == null || title.isBlank()) title = "Unknown Movie";
                 double revenue = rs.getDouble("total_revenue");
                 totalRevenue += revenue;
                 chartData.add(new XYChart.Data<>(title, revenue));
@@ -70,9 +71,12 @@ public class RevenueReportController implements Initializable {
 
         } catch (SQLException e) {
             e.printStackTrace();
+            revenueLabel.setText("Failed to load revenue");
+            return;
         }
 
         XYChart.Series<String, Number> series = new XYChart.Series<>();
+        series.setName("Revenue (BDT)");
         series.getData().addAll(chartData);
 
         revenueBarChart.getData().clear();
