@@ -11,22 +11,22 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 
 ---
 
-## 📸 Screens
+## ✨ Screens — AI Preview
 
 > **AI-generated preview illustrations** - premium AI-generated illustrations based on the actual FXML screens and colours. These are AI-generated images, not real screenshots and not live screenshots. Run the app to see the live UI.
 
 
 | Login selection | Customer dashboard |
 | --- | --- |
-| ![Login selection preview](docs/screenshots/01-login-selection.svg) | ![Customer dashboard preview](docs/screenshots/02-customer-dashboard.svg) |
+| ![AI-generated login selection preview illustration](docs/screenshots/01-login-selection.svg) | ![AI-generated customer dashboard preview illustration](docs/screenshots/02-customer-dashboard.svg) |
 
 | Payment | Admin dashboard |
 | --- | --- |
-| ![Payment preview](docs/screenshots/03-payment.svg) | ![Admin dashboard preview](docs/screenshots/04-admin-dashboard.svg) |
+| ![AI-generated payment preview illustration](docs/screenshots/03-payment.svg) | ![AI-generated admin dashboard preview illustration](docs/screenshots/04-admin-dashboard.svg) |
 
 ---
 
-## Download
+## ⬇️ Download
 
 Download the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/MovieTicket`. MySQL is required (see Setup).
 
@@ -78,7 +78,8 @@ Download the Linux demo package from the [latest-demo release](https://github.co
 
 ```text
 movie_ticket_management_system/
-├── docs/screenshots/              # UI preview illustrations
+├── docs/banner.svg                # README banner
+├── docs/screenshots/              # AI-generated preview illustrations
 ├── movie_posters/                 # Uploaded movie poster images
 ├── pom.xml
 ├── mvnw / mvnw.cmd                # Maven wrapper
