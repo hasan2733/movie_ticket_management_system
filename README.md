@@ -1,224 +1,130 @@
 # 🎬 Movie Ticket Management System
 
-A **JavaFX-based desktop application** that allows users to browse movies, book tickets, and manage bookings efficiently. The system also provides a powerful **admin panel** for managing movies, showtimes, and booking reports.
+A **JavaFX desktop application** for browsing movies, booking seats, paying, and generating a QR-code ticket, with a separate **admin panel** for managing movies, bookings, coupons/discounts, complaints, and revenue reports.
+
+Built for the **Programming Language II (Java)** course at Southeast University.
 
 ---
 
-## 📘 Table of Contents
+## Features
 
-* [About the Project](#-about-the-project)
-* [Features](#-features)
-* [Tech Stack](#-tech-stack)
-* [Project Structure](#-project-structure)
-* [Database Design](#-database-design)
-* [Installation](#-installation)
-* [Usage](#-usage)
-* [Future Improvements](#-future-improvements)
-* [Author](#-author)
+### Customer
+- Register and log in
+- Browse available movies and showtimes
+- Book seats for a selected showtime
+- Apply coupon/discount codes at payment
+- View booking history
+- Ticket confirmation with a **QR code** (ZXing)
+- Write movie reviews and submit complaints
+- About page
 
----
-
-## 🧠 About the Project
-
-The **Movie Ticket Management System** is designed to automate and simplify the movie ticket booking process for both customers and cinema administrators.
-
-It eliminates manual ticket handling by providing:
-
-* A user-friendly interface for customers
-* An efficient management system for admins
-* Secure booking records with export and verification support
-
-This project is ideal for demonstrating **Java OOP concepts**, **JavaFX UI design**, **database integration**, and **real-world software architecture**.
+### Admin
+- Register and log in
+- Dashboard with booking overview
+- Add and manage movies (with posters in `movie_posters/`)
+- View bookings
+- Add coupons and manage discounts/coupons
+- View customer complaints
+- Revenue report
 
 ---
 
-## 🚀 Features
+## Tech Stack
 
-### 🎟 User Features
-
-* View available movies and showtimes
-* Book tickets for selected movies
-* View and cancel bookings
-* Booking confirmation with **QR code**
-* Email notifications *(optional)*
-
-### 🧑‍💼 Admin Features
-
-* Add, edit, and delete movies
-* Manage showtimes and ticket pricing
-* View booking reports
-* Export booking/ticket data as **PDF**
-* Validate tickets using **Booking ID or QR Code**
+| Category | Technology |
+| --- | --- |
+| Language | Java 17 |
+| UI | JavaFX 17 (controls, FXML, Swing interop) |
+| Database | MySQL (`mysql-connector-j` 8.2.0) |
+| Build | Maven (wrapper included: `mvnw` / `mvnw.cmd`) |
+| QR code | ZXing 3.5.3 |
+| Mail library | Jakarta Mail 2.0.1 (dependency) |
+| Tests | JUnit Jupiter 5.10.2 (test scope) |
 
 ---
 
-## ⚙️ Tech Stack
-
-| Category      | Technology                         |
-| ------------- | ---------------------------------- |
-| Language      | Java (JDK 17+)                     |
-| UI Framework  | JavaFX                             |
-| Database      | MySQL                              |
-| Build Tool    | Maven                              |
-| IDE           | IntelliJ IDEA / NetBeans / Eclipse |
-| Email Service | JavaMail API                       |
-| QR Code       | ZXing Library                      |
-| PDF Export    | iText / PDFBox                     |
-
----
-
-## 🗂️ Project Structure
+## Project Structure
 
 ```text
-MovieTicketManagementSystem/
-│
-├── src/
-│   ├── bd/edu/seu/ticket_booking/
-│   │   ├── Controller/
-│   │   │   ├── CustomerController.java
-│   │   │   ├── AdminController.java
-│   │   │   └── LoginController.java
-│   │   ├── Model/
-│   │   │   ├── Movie.java
-│   │   │   ├── Booking.java
-│   │   │   └── User.java
-│   │   ├── Utility/
-│   │   │   ├── DBConnection.java
-│   │   │   └── CurrentBooking.java
-│   │   ├── HelloApplication.java
-│   │   └── Main.java
-│   │
-│   └── resources/
-│       ├── fxml/
-│       │   ├── login.fxml
-│       │   ├── admin.fxml
-│       │   └── customer.fxml
-│       ├── images/
-│       └── styles.css
-│
+movie_ticket_management_system/
+├── movie_posters/                 # Uploaded movie poster images
 ├── pom.xml
-└── README.md
+├── mvnw / mvnw.cmd                # Maven wrapper
+└── src/main/
+    ├── java/
+    │   ├── module-info.java
+    │   └── bd/edu/seu/ticket_booking/
+    │       ├── HelloApplication.java      # Entry point
+    │       ├── AdminController/           # Admin screens
+    │       ├── CustomerContoller/         # Customer screens
+    │       ├── DB/DBConnection.java       # MySQL connection
+    │       ├── Login/                     # Login selection
+    │       ├── Model/                     # Movie, Booking, Review, ...
+    │       └── Utitlity/                  # Current user/booking/movie state
+    └── resources/bd/edu/seu/ticket_booking/
+        ├── *.fxml                         # One FXML per screen
+        └── images
 ```
 
----
-
-## 🧩 Database Design
-
-**Database Name:** `movie_ticket_db`
-
-### Tables
-
-#### `users`
-
-* id
-* name
-* email
-* password
-* role
-
-#### `movies`
-
-* id
-* title
-* genre
-* duration
-* trailer_url
-* poster
-* description
-
-#### `showtimes`
-
-* id
-* movie_id
-* date
-* time
-* price
-
-#### `bookings`
-
-* id
-* user_id
-* showtime_id
-* seats
-* booking_date
-
-#### `payments`
-
-* id
-* booking_id
-* amount
-* payment_method
-* transaction_id
-* payment_date
+> Note: the package names `CustomerContoller` and `Utitlity` keep their original spelling so FXML/module references stay consistent.
 
 ---
 
-## 🖥️ Installation
+## Setup
 
 ### Prerequisites
+- JDK 17 or newer
+- MySQL Server running locally
 
-* Java JDK 17 or higher
-* MySQL Server & MySQL Workbench
-* IntelliJ IDEA / NetBeans / Eclipse
-* JavaFX SDK *(if not bundled with IDE)*
+### 1. Clone
 
-### Steps
+```bash
+git clone https://github.com/hasan2733/movie_ticket_management_system.git
+cd movie_ticket_management_system
+```
 
-1. **Clone the repository**
+### 2. Create the database
 
-   ```bash
-   git clone https://github.com/yourusername/MovieTicketManagementSystem.git
-   ```
+Create a MySQL database named `movie_ticket_db`. The application expects the tables used by its controllers (for example `bookings`, `booking_seats`, `payments`, `booking_history`, and `discounts`); a ready-made SQL dump is **not** included in this repository yet, so the schema must exist before booking/payment flows will work.
 
-2. **Open the project** in your preferred IDE.
+### 3. Configure database credentials
 
-3. **Configure the database**
+Credentials are read from environment variables — do not hard-code a password in source code:
 
-   * Create a database named `movie_ticket_db`
-   * Import the SQL script:
+| Variable | Default |
+| --- | --- |
+| `DB_URL` | `jdbc:mysql://localhost/movie_ticket_db` |
+| `DB_USER` | `root` |
+| `DB_PASSWORD` | *(empty)* |
 
-     ```sql
-     database/movie_ticket_db.sql
-     ```
+Example (Linux/macOS):
 
-4. **Update database credentials** in `DBConnection.java`
+```bash
+export DB_USER=root
+export DB_PASSWORD=your_mysql_password
+```
 
-   ```java
-   private static final String URL = "jdbc:mysql://localhost:3306/movie_ticket_db";
-   private static final String USER = "root";
-   private static final String PASSWORD = "your_password";
-   ```
+In an IDE, set the same variables in the run configuration.
 
-5. **Run the application** from `HelloApplication.java`.
+### 4. Run
 
----
+```bash
+./mvnw javafx:run
+```
 
-## 🧭 Usage
+On Windows:
 
-* Launch the application
-* Log in as **User** or **Admin**
-* Users can browse movies and book tickets
-* Admins can manage movies, showtimes, and reports
-* Tickets can be verified using **QR Code or Booking ID**
+```bat
+mvnw.cmd javafx:run
+```
 
----
-
-## 🔮 Future Improvements
-
-* Integrate online payment gateway *(SSLCommerz / Stripe)*
-* Seat map visualization during booking
-* Movie recommendation system
-* Web-based version using **React & Spring Boot**
-* User profile and booking history system
+The app opens on the login-selection screen; choose **Customer** or **Admin**.
 
 ---
 
-## 👨‍💻 Author
+## Author
 
-**Abid Hasan**
-🎓 3rd Year CSE Student, Southeast University
-💡 Passionate about Java, DSA, and full-stack development
+**Abid Hasan** — CSE, Southeast University  
+Portfolio: https://abidhasan27.me · GitHub: https://github.com/hasan2733
 
----
-
-⭐ *If you like this project, consider giving it a star!*
+⭐ If you like this project, consider giving it a star!
