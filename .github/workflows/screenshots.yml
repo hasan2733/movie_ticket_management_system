@@ -42,17 +42,29 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B -ntp -DskipTests package
-      - name: Package Linux demo (jlink image)
+      - name: Package Linux demo (bundled runtime)
         run: |
           chmod +x mvnw
-          ./mvnw -B -ntp javafx:jlink
-          test -d target/movie-ticket
-          chmod +x target/movie-ticket/bin/MovieTicket || true
-          ls -la target/movie-ticket/bin/
-          cd target && zip -r ../movie-ticket-linux.zip movie-ticket
-          cd ..
+          ./mvnw -B -ntp dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/dependency
+          rm -rf movie-ticket movie-ticket-linux.zip
+          mkdir -p movie-ticket/lib
+          cp target/ticket_booking-1.0-SNAPSHOT.jar movie-ticket/app.jar
+          cp target/dependency/*.jar movie-ticket/lib/
+          cp -r movie_posters movie-ticket/ || true
+          jlink --add-modules java.base,java.compiler,java.datatransfer,java.desktop,java.instrument,java.logging,java.management,java.naming,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.unsupported,jdk.zipfs,jdk.naming.dns --output movie-ticket/runtime --strip-debug --no-man-pages --no-header-files --compress=2
+          cat > movie-ticket/MovieTicket <<'EOS'
+          #!/bin/sh
+          DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+          cd "$DIR" || exit 1
+          exec "$DIR/runtime/bin/java" --module-path "$DIR/lib" --add-modules javafx.controls,javafx.fxml,javafx.swing -cp "$DIR/app.jar:$DIR/lib/*" bd.edu.seu.ticket_booking.HelloApplication "$@"
+          EOS
+          chmod +x movie-ticket/MovieTicket
+          sh -n movie-ticket/MovieTicket
+          movie-ticket/runtime/bin/java -version
+          ls -lh movie-ticket/app.jar movie-ticket/lib/
+          zip -r movie-ticket-linux.zip movie-ticket
           ls -lh movie-ticket-linux.zip
-          unzip -l movie-ticket-linux.zip | head -50
+          unzip -l movie-ticket-linux.zip | head -60
       - name: Publish demo release
         uses: softprops/action-gh-release@v2
         with:
@@ -66,9 +78,9 @@ jobs:
             ## Run (Linux)
             1. Download `movie-ticket-linux.zip` below and unzip it.
             2. Start MySQL and create the `movie_ticket_db` database (see README).
-            3. Run `./movie-ticket/bin/MovieTicket`.
+            3. Run `./movie-ticket/MovieTicket`.
 
-            The package bundles a Java runtime (jlink image), so no separate JDK install is needed. MySQL is still required.
+            The package bundles a Java runtime and all libraries, so no separate JDK install is needed. MySQL is still required.
           files: movie-ticket-linux.zip
       - name: Label AI-generated illustrations and download in README
         run: |
@@ -81,7 +93,7 @@ jobs:
           if t2 == t and 'AI-generated preview illustrations' not in t:
               t2 = re.sub(r'(?m)^(## .*Screens.*)$', r'\1\n\n' + label, t, count=1)
           t = t2
-          download = '## Download\n\nDownload the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/bin/MovieTicket`. MySQL is required (see Setup).\n\n'
+          download = '## Download\n\nDownload the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/MovieTicket`. MySQL is required (see Setup).\n\n'
           if '## Download' not in t:
               m = re.search(r'(?m)^## .*Features.*$', t)
               if m:
