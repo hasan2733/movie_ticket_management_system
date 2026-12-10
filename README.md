@@ -1,12 +1,28 @@
 # 🎬 Movie Ticket Management System
 
+![Java 17](https://img.shields.io/badge/Java-17-orange) ![JavaFX 17](https://img.shields.io/badge/JavaFX-17-blue) ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1) ![Maven](https://img.shields.io/badge/Build-Maven-C71A36)
+
 A **JavaFX desktop application** for browsing movies, booking seats, paying, and generating a QR-code ticket, with a separate **admin panel** for managing movies, bookings, coupons/discounts, complaints, and revenue reports.
 
 Built for the **Programming Language II (Java)** course at Southeast University.
 
 ---
 
-## Features
+## 📸 Screens
+
+> UI preview illustrations based on the actual FXML screens and colours — not live screenshots. Run the app (setup below) to see the real interface.
+
+| Login selection | Customer dashboard |
+| --- | --- |
+| ![Login selection preview](docs/screenshots/01-login-selection.svg) | ![Customer dashboard preview](docs/screenshots/02-customer-dashboard.svg) |
+
+| Payment | Admin dashboard |
+| --- | --- |
+| ![Payment preview](docs/screenshots/03-payment.svg) | ![Admin dashboard preview](docs/screenshots/04-admin-dashboard.svg) |
+
+---
+
+## ✨ Features
 
 ### Customer
 - Register with email OTP verification and log in
@@ -27,9 +43,16 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 - View customer complaints
 - Revenue report (chart + total)
 
+### Booking flow
+
+1. Customer logs in → **View Movies** → select a movie → **Book**.
+2. Pick show date, show time and number of seats, then select exactly that many available seats.
+3. **Proceed to Payment** → optionally apply one coupon → enter the payment amount → **Process Payment**.
+4. **Generate Ticket** shows the QR-code ticket. The booking then appears in **Booking History**.
+
 ---
 
-## Tech Stack
+## 🛠 Tech Stack
 
 | Category | Technology |
 | --- | --- |
@@ -43,10 +66,11 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 movie_ticket_management_system/
+├── docs/screenshots/              # UI preview illustrations
 ├── movie_posters/                 # Uploaded movie poster images
 ├── pom.xml
 ├── mvnw / mvnw.cmd                # Maven wrapper
@@ -70,7 +94,7 @@ movie_ticket_management_system/
 
 ---
 
-## Setup
+## 🚀 Setup
 
 ### Prerequisites
 - JDK 17 or newer
@@ -87,38 +111,28 @@ cd movie_ticket_management_system
 
 Create a MySQL database named `movie_ticket_db`. The application expects the tables used by its controllers (for example `bookings`, `booking_seats`, `payments`, `booking_history`, and `discounts`); a ready-made SQL dump is **not** included in this repository yet, so the schema must exist before booking/payment flows will work.
 
-### 3. Configure database credentials
+### 3. Configure credentials (environment variables)
 
 Credentials are read from environment variables — do not hard-code a password in source code:
 
-| Variable | Default |
+| Variable | Default / purpose |
 | --- | --- |
 | `DB_URL` | `jdbc:mysql://localhost/movie_ticket_db` |
 | `DB_USER` | `root` |
 | `DB_PASSWORD` | *(empty)* |
+| `MAIL_FROM` | Gmail address used to send the registration OTP |
+| `MAIL_PASSWORD` | Gmail **app password** for that account |
 
 Example (Linux/macOS):
 
 ```bash
 export DB_USER=root
 export DB_PASSWORD=your_mysql_password
-```
-
-In an IDE, set the same variables in the run configuration.
-
-Registration OTP email also needs mail credentials from environment variables — never hard-code them in source code:
-
-| Variable | Purpose |
-| --- | --- |
-| `MAIL_FROM` | Gmail address used to send the OTP |
-| `MAIL_PASSWORD` | Gmail **app password** for that account |
-
-```bash
 export MAIL_FROM=your_gmail_address
 export MAIL_PASSWORD=your_gmail_app_password
 ```
 
-Without these two variables the app still runs, but registration shows "Email is not configured" when sending an OTP.
+In an IDE, set the same variables in the run configuration. Without the two mail variables the app still runs, but registration shows "Email is not configured" when sending an OTP.
 
 ### 4. Run
 
@@ -134,18 +148,11 @@ mvnw.cmd javafx:run
 
 The app opens on the login-selection screen; choose **Customer** or **Admin**.
 
-### Booking flow
-
-1. Customer logs in → **View Movies** → select a movie → **Book**.
-2. Pick show date, show time and number of seats, then select exactly that many available seats.
-3. **Proceed to Payment** → optionally apply one coupon → enter the payment amount → **Process Payment**.
-4. **Generate Ticket** shows the QR-code ticket. The booking then appears in **Booking History**.
-
 ---
 
-## Author
+## 👤 Author
 
-**Abid Hasan** — CSE, Southeast University  
+**Abid Hasan** — CSE, Southeast University
 Portfolio: https://abidhasan27.me · GitHub: https://github.com/hasan2733
 
 ⭐ If you like this project, consider giving it a star!

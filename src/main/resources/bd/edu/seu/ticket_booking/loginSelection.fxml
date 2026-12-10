@@ -14,7 +14,7 @@
             <Image url="@../../../../../../../../../movie_front.jpg" />
          </image>
       </ImageView>
-      <Label layoutX="153.0" layoutY="28.0" text="Movie Ticket Mangement System" textFill="#fff7f7">
+      <Label layoutX="153.0" layoutY="28.0" text="Movie Ticket Management System" textFill="#fff7f7">
          <font>
             <Font name="System Bold Italic" size="31.0" />
          </font>

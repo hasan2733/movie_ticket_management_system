@@ -85,7 +85,7 @@
             <Font size="14.0" />
          </font>
       </Button>
-      <Button layoutX="30.0" layoutY="297.0" onAction="#complainEvent" prefHeight="30.0" prefWidth="126.0" style="-fx-background-color: linear-gradient(to right,#ff512f, #dd2476);                     -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-cursor: hand;" text="Add Compaints">
+      <Button layoutX="30.0" layoutY="297.0" onAction="#complainEvent" prefHeight="30.0" prefWidth="126.0" style="-fx-background-color: linear-gradient(to right,#ff512f, #dd2476);                     -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-cursor: hand;" text="Add Complaints">
          <font>
             <Font size="14.0" />
          </font>

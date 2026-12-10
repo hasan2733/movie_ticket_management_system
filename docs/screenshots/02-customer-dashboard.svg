@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141E30"/><stop offset="1" stop-color="#243B55"/></linearGradient></defs>
+<rect width="1280" height="800" fill="url(#g)"/>
+<text x="70" y="110" font-family="sans-serif" font-size="48" font-weight="bold" fill="#ffffff">Customer Dashboard</text>
+<rect x="70" y="140" width="250" height="8" rx="4" fill="#36d1dc"/><text x="70" y="250" font-family="sans-serif" font-size="30" fill="#ffffff">View Movies</text><text x="70" y="302" font-family="sans-serif" font-size="30" fill="#ffffff">Booking History</text><text x="70" y="354" font-family="sans-serif" font-size="30" fill="#ffffff">Add Complaints</text><text x="70" y="406" font-family="sans-serif" font-size="30" fill="#ffffff">About</text>
+<text x="640" y="764" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#bdc3c7">UI preview illustration based on the actual FXML screens — not a live screenshot</text></svg>
