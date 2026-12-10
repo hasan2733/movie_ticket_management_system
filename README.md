@@ -30,6 +30,10 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 
 Download the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/MovieTicket`. MySQL is required (see Setup).
 
+## Download
+
+Download the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/MovieTicket`. MySQL is required (see Setup).
+
 ## ✨ Features
 
 ### Customer
