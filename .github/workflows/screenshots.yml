@@ -1,0 +1,209 @@
+name: Screenshots
+
+# Runs the real JavaFX app under Xvfb and captures real screenshots of the
+# screens reachable without real credentials (login selection, customer
+# login, admin login). Screenshots are committed back to docs/screenshots/.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/screenshots.yml"
+      - "src/**"
+      - "pom.xml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_DATABASE: movie_ticket_db
+          # Ephemeral CI-only demo credential, not a real secret.
+          MYSQL_ROOT_PASSWORD: demo-ci-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pdemo-ci-only"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/movie_ticket_db
+      DB_USER: root
+      DB_PASSWORD: demo-ci-only
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      JAVA_TOOL_OPTIONS: -Dprism.order=sw -Dglass.gtk.uiScale=1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Install Xvfb and screenshot tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick xdotool fonts-dejavu-core
+
+      - name: Build
+        run: ./mvnw -B -DskipTests package
+
+      - name: Run app and capture real screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots
+          Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
+          export DISPLAY=:99
+          sleep 2
+
+          APP_PID=""
+          cleanup() {
+            if [ -n "${APP_PID:-}" ]; then kill "$APP_PID" 2>/dev/null || true; fi
+            pkill -f HelloApplication 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          start_app() {
+            ./mvnw -B javafx:run > "/tmp/app-$1.log" 2>&1 &
+            APP_PID=$!
+            for i in $(seq 1 60); do
+              WID=$(xdotool search --name "Movie Ticket Management System" 2>/dev/null | head -n 1 || true)
+              if [ -n "${WID:-}" ]; then
+                echo "Window $WID found"
+                sleep 3
+                return 0
+              fi
+              if ! kill -0 "$APP_PID" 2>/dev/null; then
+                echo "App exited early; log:"
+                cat "/tmp/app-$1.log" || true
+                return 1
+              fi
+              sleep 2
+            done
+            echo "Timed out waiting for app window; log:"
+            cat "/tmp/app-$1.log" || true
+            return 1
+          }
+
+          stop_app() {
+            cleanup
+            sleep 2
+            APP_PID=""
+          }
+
+          # Login selection -> Customer login
+          start_app customer
+          import -window "$WID" docs/screenshots/real-login-selection.png
+          xdotool mousemove --window "$WID" 365 285 click 1
+          sleep 2
+          import -window "$WID" docs/screenshots/real-customer-login.png
+          stop_app
+
+          # Login selection -> Admin login
+          start_app admin
+          xdotool mousemove --window "$WID" 365 210 click 1
+          sleep 2
+          import -window "$WID" docs/screenshots/real-admin-login.png
+          stop_app
+
+          ls -lh docs/screenshots/real-*.png
+          file docs/screenshots/real-*.png
+          for f in docs/screenshots/real-*.png; do
+            size=$(stat -c%s "$f")
+            if [ "$size" -lt 10000 ]; then
+              echo "Screenshot $f looks blank/too small ($size bytes)"
+              exit 1
+            fi
+          done
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-screenshots
+          path: docs/screenshots/real-*.png
+
+      - name: Build usable Linux package (jlink image)
+        run: |
+          set -euo pipefail
+          ./mvnw -B -DskipTests javafx:jlink
+          test -x target/app/bin/app
+          mkdir -p dist
+          cp -r target/app dist/movie-ticket-management-system
+          cat > dist/movie-ticket-management-system/RUN.txt <<'EOF'
+          Movie Ticket Management System (Linux package)
+
+          Run:
+            ./bin/app
+
+          Prerequisites: MySQL running locally with database movie_ticket_db.
+          Set DB_URL / DB_USER / DB_PASSWORD environment variables if needed.
+          Registration OTP email needs MAIL_FROM / MAIL_PASSWORD.
+          Note: no SQL dump is included in the repository yet, so booking/payment
+          flows need the existing database schema to be present.
+          EOF
+          cd dist && zip -r ../movie-ticket-management-system-linux.zip movie-ticket-management-system
+          cd ..
+          ls -lh movie-ticket-management-system-linux.zip
+
+      - name: Publish package to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view latest-demo >/dev/null 2>&1; then
+            gh release upload latest-demo movie-ticket-management-system-linux.zip --clobber
+          else
+            gh release create latest-demo movie-ticket-management-system-linux.zip \
+              --title "Movie Ticket Management System - latest demo" \
+              --notes "Usable Linux package built in GitHub Actions from master. Unzip and run ./bin/app. Needs local MySQL (movie_ticket_db); see README setup. No SQL dump is included in the repository yet." \
+              --prerelease
+          fi
+
+      - name: Update README with real screenshots and download
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("README.md")
+          s = p.read_text()
+          s = s.replace(
+              "> UI preview illustrations based on the actual FXML screens and colours — not live screenshots. Run the app (setup below) to see the real interface.",
+              "> Login screens below are real screenshots captured from the running app in GitHub Actions (no real credentials/data used). Payment/admin images remain labelled UI preview illustrations.",
+          )
+          s = s.replace("| Login selection | Customer dashboard |", "| Login selection (real screenshot) | Customer login (real screenshot) |")
+          s = s.replace("![Login selection preview](docs/screenshots/01-login-selection.svg)", "![Login selection](docs/screenshots/real-login-selection.png)")
+          s = s.replace("![Customer dashboard preview](docs/screenshots/02-customer-dashboard.svg)", "![Customer login](docs/screenshots/real-customer-login.png)")
+          if "real-admin-login.png" not in s:
+              s = s.replace(
+                  "| Payment | Admin dashboard |\n| --- | --- |\n| ![Payment preview](docs/screenshots/03-payment.svg) | ![Admin dashboard preview](docs/screenshots/04-admin-dashboard.svg) |",
+                  "| Admin login (real screenshot) | Payment (preview) |\n| --- | --- |\n| ![Admin login](docs/screenshots/real-admin-login.png) | ![Payment preview](docs/screenshots/03-payment.svg) |\n\n![Admin dashboard preview](docs/screenshots/04-admin-dashboard.svg)",
+              )
+          if "releases/tag/latest-demo" not in s:
+              s = s.replace(
+                  "## 🚀 Setup",
+                  "## ⬇️ Download (Linux package)\n\nDownload the usable Linux package from the [latest demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo), unzip it, and run `./bin/app`. It still needs a local MySQL database (`movie_ticket_db`) — see setup below. No SQL dump is included in this repository yet.\n\n---\n\n## 🚀 Setup",
+              )
+          p.write_text(s)
+          PY
+
+      - name: Commit screenshots and README back
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/real-login-selection.png docs/screenshots/real-customer-login.png docs/screenshots/real-admin-login.png README.md
+          if git diff --cached --quiet; then
+            echo "Screenshots and README unchanged"
+          else
+            git commit -m "docs: add real app screenshots and download link from CI run"
+            git push
+          fi
