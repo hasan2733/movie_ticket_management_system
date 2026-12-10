@@ -15,7 +15,6 @@ Built for the **Programming Language II (Java)** course at Southeast University.
 
 > **AI-generated preview illustrations** - premium AI-generated illustrations based on the actual FXML screens and colours. These are AI-generated images, not real screenshots and not live screenshots. Run the app to see the live UI.
 
-> UI preview illustrations based on the actual FXML screens and colours — not live screenshots. Run the app (setup below) to see the real interface.
 
 | Login selection | Customer dashboard |
 | --- | --- |
