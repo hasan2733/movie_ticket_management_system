@@ -89,10 +89,9 @@ jobs:
           p = pathlib.Path('README.md')
           t = p.read_text()
           label = '> **AI-generated preview illustrations** - premium AI-generated illustrations based on the actual FXML screens and colours. These are AI-generated images, not real screenshots and not live screenshots. Run the app to see the live UI.'
-          t2 = re.sub(r'\*UI preview illustrations[^\n]*', label, t, count=1)
-          if t2 == t and 'AI-generated preview illustrations' not in t:
-              t2 = re.sub(r'(?m)^(## .*Screens.*)$', r'\1\n\n' + label, t, count=1)
-          t = t2
+          if 'AI-generated preview illustrations' not in t:
+              t = re.sub(r'(?m)^(## .*Screens.*)$', r'\1\n\n' + label, t, count=1)
+          t = re.sub(r'(?m)^> \*UI preview illustrations[^\n]*\n?', '', t)
           download = '## Download\n\nDownload the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/MovieTicket`. MySQL is required (see Setup).\n\n'
           if '## Download' not in t:
               m = re.search(r'(?m)^## .*Features.*$', t)
