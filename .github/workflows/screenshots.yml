@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: screenshots
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   screenshots:
@@ -34,8 +34,9 @@ jobs:
       - name: Verify AI-generated preview illustrations
         run: |
           test -f docs/screenshots/01-login-selection.svg
-          test -f docs/screenshots/02-movie-selection.svg
-          test -f docs/screenshots/03-seat-selection.svg
+          test -f docs/screenshots/02-customer-dashboard.svg
+          test -f docs/screenshots/03-payment.svg
+          test -f docs/screenshots/04-admin-dashboard.svg
           ls -lh docs/screenshots/
       - name: Build
         run: |
@@ -72,16 +73,19 @@ jobs:
       - name: Label AI-generated illustrations and download in README
         run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
           p = pathlib.Path('README.md')
           t = p.read_text()
-          label = '> **AI-generated preview illustrations** - premium AI-generated illustrations based on the actual FXML screens and application flow. These are AI-generated images, not real screenshots.'
-          t = t.replace('UI preview illustrations based on the actual FXML screens and application flow.', label)
-          if 'AI-generated preview illustrations' not in t:
-              t = t.replace('## Screens\n', '## Screens\n\n' + label + '\n', 1)
-          download = '''## Download\n\nDownload the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/bin/MovieTicket`. MySQL is required (see Setup).\n\n'''
+          label = '> **AI-generated preview illustrations** - premium AI-generated illustrations based on the actual FXML screens and colours. These are AI-generated images, not real screenshots and not live screenshots. Run the app to see the live UI.'
+          t2 = re.sub(r'\*UI preview illustrations[^\n]*', label, t, count=1)
+          if t2 == t and 'AI-generated preview illustrations' not in t:
+              t2 = re.sub(r'(?m)^(## .*Screens.*)$', r'\1\n\n' + label, t, count=1)
+          t = t2
+          download = '## Download\n\nDownload the Linux demo package from the [latest-demo release](https://github.com/hasan2733/movie_ticket_management_system/releases/tag/latest-demo): `movie-ticket-linux.zip`. Unzip it and run `./movie-ticket/bin/MovieTicket`. MySQL is required (see Setup).\n\n'
           if '## Download' not in t:
-              t = t.replace('## Features', download + '## Features', 1)
+              m = re.search(r'(?m)^## .*Features.*$', t)
+              if m:
+                  t = t[:m.start()] + download + t[m.start():]
           p.write_text(t)
           PY
           git diff -- README.md || true
